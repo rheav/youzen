@@ -13,7 +13,8 @@ import { textOf, buildTxt, buildSrt, buildVtt, safeFileName } from './exporters.
 import { findMatches, splitRanges } from './search.js';
 import { editKey, loadEdits, saveEdits } from './edits.js';
 import { createVideoLightSampler } from './color-leak.js';
-import { TRANSCRIPT_DEFAULTS } from '../../config/features.js';
+import { TRANSCRIPT_DEFAULTS, TRANSCRIPT_FONT_SIZE } from '../../config/features.js';
+import { PLACED_EVENT } from './placement.js';
 import { Row } from './Rows.jsx';
 import { TrackMenu, TranslateMenu, ExportMenu, MoreMenu } from './Menus.jsx';
 
@@ -24,6 +25,7 @@ const SETTINGS = {
   autoScroll: ['transcriptAutoScroll', TRANSCRIPT_DEFAULTS.transcriptAutoScroll],
   colorLeak: ['transcriptColorLeak', TRANSCRIPT_DEFAULTS.transcriptColorLeak],
   glassDarkness: ['transcriptGlassDarkness', TRANSCRIPT_DEFAULTS.transcriptGlassDarkness],
+  fontSize: ['transcriptFontSize', TRANSCRIPT_DEFAULTS.transcriptFontSize],
 };
 const POLL_MS = 500;
 const TOAST_MS = 1400;
@@ -60,16 +62,16 @@ function useSettings(ch) {
 }
 
 /** Scrolls `list` so `el` is centred, without scrolling YouTube's page. */
-function centerIn(list, el) {
+function centerIn(list, el, instant = false) {
   if (!list || !el) return;
   const top = el.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
   const target = top - list.clientHeight / 2 + el.offsetHeight / 2;
   // Long jumps (search, seeking far) land at once; a smooth scroll over thousands of px drags.
   const far = Math.abs(target - list.scrollTop) > list.clientHeight * 2;
-  list.scrollTo?.({ top: target, behavior: far || reducedMotion() ? 'auto' : 'smooth' });
+  list.scrollTo?.({ top: target, behavior: instant || far || reducedMotion() ? 'auto' : 'smooth' });
 }
 
-export default function Panel({ source, doc = document, ch = chrome, getVideoId, getVideo, onClose }) {
+export default function Panel({ source, doc = document, ch = chrome, host = null, getVideoId, getVideo, onClose }) {
   const [settings, updateSettings] = useSettings(ch);
   const [videoId, setVideoId] = useState(getVideoId);
   const [dark, setDark] = useState(() => doc.documentElement.hasAttribute('dark'));
@@ -89,6 +91,8 @@ export default function Panel({ source, doc = document, ch = chrome, getVideoId,
   const [menu, setMenu] = useState(null);
   const [toast, setToast] = useState(null);
   const listRef = useRef(null);
+  const savedTop = useRef(0); // the list's last scroll position, to restore after a host move
+  const listHeight = useRef(0); // the list's height at the last scroll event
   const inputRef = useRef(null);
 
   // Follow YouTube's navigation and theme.
@@ -184,12 +188,13 @@ export default function Panel({ source, doc = document, ch = chrome, getVideoId,
     if (!cues.length) return undefined;
     const video = getVideo();
     if (!video) return undefined;
-    const update = () => setActive(findActiveCue(cues, video.currentTime));
+    // An ad plays in the same <video> with its own clock: keep the line where the video left it.
+    const update = () => !source.isAdShowing() && setActive(findActiveCue(cues, video.currentTime));
     update();
     const events = ['timeupdate', 'seeked', 'seeking'];
     events.forEach((e) => video.addEventListener(e, update));
     return () => events.forEach((e) => video.removeEventListener(e, update));
-  }, [cues, getVideo, videoId]);
+  }, [cues, getVideo, videoId, source]);
 
   const blocks = useMemo(() => mergeBlocks(cues), [cues]);
   const blockOf = useMemo(() => {
@@ -239,8 +244,36 @@ export default function Panel({ source, doc = document, ch = chrome, getVideoId,
   useEffect(() => {
     if (!following || activeBlock < 0 || search.open || editing) return;
     centerIn(listRef.current, listRef.current?.querySelector(`[data-b="${activeBlock}"]`));
-    // `rows`/showTime: a translation or the time column changes row heights, so re-centre.
-  }, [activeBlock, following, search.open, editing, rows, settings?.showTime]);
+    // `rows`/showTime/fontSize: a translation, the time column or the text size changes row heights, so re-centre.
+  }, [activeBlock, following, search.open, editing, rows, settings?.showTime, settings?.fontSize]);
+
+  // index.js moves the host between YouTube's slots (layout changes, YouTube re-ordering the
+  // column) and YouTube resizes those slots; a moved element loses its scroll position and a
+  // resized one may be clamped to the top. Put the list back after both.
+  const restoreRef = useRef(null);
+  restoreRef.current = () => {
+    const list = listRef.current;
+    if (!list) return;
+    listHeight.current = list.clientHeight;
+    if (following && activeBlock >= 0 && !search.open && !editing) {
+      centerIn(list, list.querySelector(`[data-b="${activeBlock}"]`), true);
+    } else {
+      list.scrollTop = savedTop.current;
+    }
+  };
+  const listReady = status === 'ready' && !!settings;
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return undefined;
+    const restore = () => restoreRef.current();
+    host?.addEventListener(PLACED_EVENT, restore);
+    const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(restore) : null;
+    resize?.observe(list);
+    return () => {
+      host?.removeEventListener(PLACED_EVENT, restore);
+      resize?.disconnect();
+    };
+  }, [host, listReady]);
 
   // Bring the current match into view.
   useEffect(() => {
@@ -341,6 +374,11 @@ export default function Panel({ source, doc = document, ch = chrome, getVideoId,
     if (next && activeBlock >= 0) centerIn(listRef.current, listRef.current?.querySelector(`[data-b="${activeBlock}"]`));
   };
   const stopFollowing = () => following && setFollowing(false);
+  const fontSize = settings?.fontSize ?? TRANSCRIPT_DEFAULTS.transcriptFontSize;
+  const stepFont = (d) => {
+    const next = Math.min(TRANSCRIPT_FONT_SIZE.max, Math.max(TRANSCRIPT_FONT_SIZE.min, fontSize + d * TRANSCRIPT_FONT_SIZE.step));
+    if (next !== fontSize) updateSettings({ fontSize: next });
+  };
 
   const translationLabel = translateLang
     ? (player?.translations.find((l) => l.code === translateLang)?.label ?? translateLang)
@@ -351,7 +389,10 @@ export default function Panel({ source, doc = document, ch = chrome, getVideoId,
   return (
     <div
       className={rootClass}
-      style={{ '--yz-glass': (settings?.glassDarkness ?? TRANSCRIPT_DEFAULTS.transcriptGlassDarkness) / 100 }}
+      style={{
+        '--yz-glass': (settings?.glassDarkness ?? TRANSCRIPT_DEFAULTS.transcriptGlassDarkness) / 100,
+        '--yz-text': fontSize / 100,
+      }}
       onKeyDown={onKeyDown}
     >
       <RoomGlow videoId={videoId} getVideo={getVideo} dark={dark} enabled={settings?.colorLeak ?? true} doc={doc} />
@@ -433,7 +474,19 @@ export default function Panel({ source, doc = document, ch = chrome, getVideoId,
       </div>
 
       {ready ? (
-        <div className="list" ref={listRef} onWheel={stopFollowing} onTouchMove={stopFollowing}>
+        <div
+          className="list"
+          ref={listRef}
+          onWheel={stopFollowing}
+          onTouchMove={stopFollowing}
+          onScroll={(e) => {
+            const list = e.currentTarget;
+            // A scroll that comes with a size change is the browser clamping (e.g. YouTube
+            // stretching the old slot while leaving theater), not the user: keep their position.
+            if (list.clientHeight === listHeight.current) savedTop.current = list.scrollTop;
+            else listHeight.current = list.clientHeight;
+          }}
+        >
           {rows.map((r, bi) => (
             <Row
               key={bi}
@@ -460,7 +513,13 @@ export default function Panel({ source, doc = document, ch = chrome, getVideoId,
 
       {ready && !editing && (
         <div className="dock" role="toolbar" aria-label="Transcript actions">
-          <button type="button" className="dk" aria-pressed={following} onClick={follow} title="Follow the video">
+          <button
+            type="button"
+            className={`dk${following ? '' : ' resume'}`}
+            aria-pressed={following}
+            onClick={follow}
+            title={following ? 'Follow the video' : 'Back to the line being spoken'}
+          >
             <i className="dot" />
             Scroll
           </button>
@@ -489,6 +548,8 @@ export default function Panel({ source, doc = document, ch = chrome, getVideoId,
       {menu === 'export' && <ExportMenu hasTranslation={!!translated} defaultTime={settings.showTime} onDownload={download} />}
       {menu === 'more' && (
         <MoreMenu
+          fontSize={fontSize}
+          onFontStep={stepFont}
           hasEdits={Object.keys(edits).length > 0}
           onEdit={() => {
             setMenu(null);

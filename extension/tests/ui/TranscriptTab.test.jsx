@@ -95,4 +95,20 @@ describe('<TranscriptTab />', () => {
     expect(env.store.transcriptColorLeak).toBe(false);
     expect(sw.getAttribute('aria-checked')).toBe('false');
   });
+
+  it('renders the text size slider (80–160%, default 100) and saves changes', async () => {
+    const env = setupChromeStorage();
+    render(<TranscriptTab />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const range = screen.getByLabelText('Text size');
+    expect(range.value).toBe('100');
+    expect(range.min).toBe('80');
+    expect(range.max).toBe('160');
+    fireEvent.change(range, { target: { value: '130' } });
+    expect(env.store.transcriptFontSize).toBe(130);
+    expect(screen.getByText('130%')).toBeTruthy();
+  });
 });

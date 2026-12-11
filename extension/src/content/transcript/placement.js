@@ -21,6 +21,13 @@ const GAP = 12;
 const SINGLE_HEIGHT = 'clamp(240px, 40vh, 480px)';
 const FLOATING_ATTR = 'data-yz-floating';
 
+/**
+ * Fired on the host after placeHost moved it or showed it again. A moved (or
+ * re-displayed) element loses its scroll position, so the panel listens and
+ * puts the transcript list back where it was.
+ */
+export const PLACED_EVENT = 'yz-placed';
+
 /** @param {Element} flexy ytd-watch-flexy @returns {'theater'|'columns'|'single'} */
 export function detectLayout(flexy) {
   if (!flexy.hasAttribute('is-two-columns_')) return 'single';
@@ -44,6 +51,15 @@ const applyCss = (el, css) => {
 export function placeHost(host, doc = document, fullscreenMode = 'split') {
   const flexy = doc.querySelector('ytd-watch-flexy');
   if (!flexy || flexy.hidden) return hide(host);
+  const wasHidden = host.hidden;
+  const parent = host.parentNode;
+  const next = host.nextSibling;
+  // Runs after a successful placement; the move itself already happened above it.
+  const placed = (layout) => {
+    host.hidden = false;
+    if (wasHidden || host.parentNode !== parent || host.nextSibling !== next) host.dispatchEvent(new Event(PLACED_EVENT));
+    return layout;
+  };
 
   // No inline `display`: it would override the `hidden` attribute.
   const base = 'box-sizing: border-box;';
@@ -59,13 +75,11 @@ export function placeHost(host, doc = document, fullscreenMode = 'split') {
         host,
         `${base} position: absolute; top: ${FLOATING_TOP}px; right: ${FLOATING_INSET}px; bottom: ${FLOATING_BOTTOM}px; width: ${PANEL_WIDTH}px; z-index: 65;`,
       );
-      host.hidden = false;
-      return 'fullscreen-floating';
+      return placed('fullscreen-floating');
     }
     host.removeAttribute(FLOATING_ATTR);
     applyCss(host, `${base} flex: 0 0 ${PANEL_WIDTH}px; width: ${PANEL_WIDTH}px; align-self: stretch; padding: ${THEATER_INSET}px;`);
-    host.hidden = false;
-    return 'fullscreen-split';
+    return placed('fullscreen-split');
   }
 
   host.removeAttribute(FLOATING_ATTR);
@@ -88,8 +102,7 @@ export function placeHost(host, doc = document, fullscreenMode = 'split') {
     if (anchor.firstElementChild !== host) anchor.prepend(host);
     applyCss(host, `${base} flex: none; width: 100%; height: ${SINGLE_HEIGHT}; margin: ${GAP}px 0;`);
   }
-  host.hidden = false;
-  return layout;
+  return placed(layout);
 }
 
 function hide(host) {

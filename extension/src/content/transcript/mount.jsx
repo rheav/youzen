@@ -46,7 +46,7 @@ export function mountPanel(host, ctx) {
   KEY_EVENTS.forEach((type) => shadow.addEventListener(type, stop));
 
   const root = createRoot(mountPoint);
-  root.render(<Panel {...ctx} />);
+  root.render(<Panel {...ctx} host={host} />);
   return {
     unmount() {
       root.unmount();

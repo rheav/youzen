@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { findMatches } from './search.js';
+import { TRANSCRIPT_FONT_SIZE } from '../../config/features.js';
 
 export function Menu({ place, label, children }) {
   return (
@@ -92,9 +93,22 @@ export function ExportMenu({ hasTranslation, defaultTime, onDownload }) {
   );
 }
 
-export function MoreMenu({ hasEdits, onEdit, onUndoAll }) {
+export function MoreMenu({ fontSize, onFontStep, hasEdits, onEdit, onUndoAll }) {
   return (
     <Menu place="bottom right" label="More">
+      <div className="size-row" role="group" aria-label="Text size">
+        <span className="sp">Text size</span>
+        <button type="button" className="ib" aria-label="Smaller text" disabled={fontSize <= TRANSCRIPT_FONT_SIZE.min} onClick={() => onFontStep(-1)}>
+          A−
+        </button>
+        <span className="n" aria-live="polite">
+          {fontSize}%
+        </span>
+        <button type="button" className="ib" aria-label="Larger text" disabled={fontSize >= TRANSCRIPT_FONT_SIZE.max} onClick={() => onFontStep(1)}>
+          A+
+        </button>
+      </div>
+      <hr />
       <button type="button" className="item" role="menuitem" onClick={onEdit}>
         <span className="check" />
         Edit transcript

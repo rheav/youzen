@@ -169,6 +169,7 @@ describe('config/features — expected feature set', () => {
       transcriptColorLeak: true,
       transcriptFullscreenMode: 'split',
       transcriptGlassDarkness: 44,
+      transcriptFontSize: 100,
     });
   });
 

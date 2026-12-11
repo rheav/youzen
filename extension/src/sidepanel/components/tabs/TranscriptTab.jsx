@@ -4,7 +4,7 @@ import FeatureRow from '../ui/FeatureRow';
 import SelectRow from '../ui/SelectRow';
 import SliderRow from '../ui/SliderRow';
 import { useStorageState } from '../../hooks/useStorageState';
-import { findFeature, TRANSCRIPT_DEFAULTS } from '@/config/features';
+import { findFeature, TRANSCRIPT_DEFAULTS, TRANSCRIPT_FONT_SIZE } from '@/config/features';
 
 /**
  * Transcript tab — the in-page transcript panel's switch, its defaults, and how
@@ -18,6 +18,7 @@ const KEYS = [
   'transcriptColorLeak',
   'transcriptFullscreenMode',
   'transcriptGlassDarkness',
+  'transcriptFontSize',
   'transcriptTranslateLang',
   'globallyPaused',
 ];
@@ -84,6 +85,16 @@ export default function TranscriptTab() {
           label="Show timestamps"
           checked={state.transcriptShowTime ?? TRANSCRIPT_DEFAULTS.transcriptShowTime}
           onToggle={(v) => setValue('transcriptShowTime', v)}
+          disabled={paused}
+        />
+        <SliderRow
+          label="Text size"
+          description="Transcript text; A− / A+ in the panel's ⋯ menu too"
+          value={state.transcriptFontSize ?? TRANSCRIPT_DEFAULTS.transcriptFontSize}
+          onChange={(v) => setValue('transcriptFontSize', v)}
+          min={TRANSCRIPT_FONT_SIZE.min}
+          max={TRANSCRIPT_FONT_SIZE.max}
+          step={TRANSCRIPT_FONT_SIZE.step}
           disabled={paused}
         />
         <FeatureRow

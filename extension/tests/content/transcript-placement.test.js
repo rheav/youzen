@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { detectLayout, placeHost } from '../../src/content/transcript/placement.js';
+import { detectLayout, placeHost, PLACED_EVENT } from '../../src/content/transcript/placement.js';
 
 const PAGE = `
   <ytd-watch-flexy is-two-columns_>
@@ -87,6 +87,24 @@ describe('transcript placement', () => {
     expect(placeHost(host, document, 'off')).toBe('theater');
     expect(document.querySelector('#secondary-inner').contains(host)).toBe(false);
     expect(host.hidden).toBe(false);
+  });
+
+  it('fires PLACED_EVENT when it moves or unhides the host (both reset the scroll inside it), not on a no-op tick', () => {
+    let fired = 0;
+    host.addEventListener(PLACED_EVENT, () => fired++);
+    placeHost(host, document);
+    expect(fired).toBe(1);
+    placeHost(host, document); // already in place
+    expect(fired).toBe(1);
+    document.querySelector('#secondary-inner').prepend(document.createElement('div')); // YouTube puts something above it
+    placeHost(host, document);
+    expect(fired).toBe(2);
+    flexy.setAttribute('fullscreen', '');
+    placeHost(host, document, 'off');
+    expect(fired).toBe(2);
+    flexy.removeAttribute('fullscreen');
+    placeHost(host, document, 'off');
+    expect(fired).toBe(3);
   });
 
   it('returns null without a watch page', () => {

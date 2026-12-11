@@ -419,7 +419,11 @@ export const TRANSCRIPT_DEFAULTS = {
   transcriptColorLeak: true,
   transcriptFullscreenMode: 'split',
   transcriptGlassDarkness: 44, // % opacity of the floating glass in fullscreen (dark theme)
+  transcriptFontSize: 100, // % of the panel's base transcript text size (13.5px)
 };
+
+/** Range of the transcript text size (% of 13.5px): the panel's A−/A+ and the side panel slider. */
+export const TRANSCRIPT_FONT_SIZE = { min: 80, max: 160, step: 10 };
 
 /**
  * Returns the Feature entry (non-master) for a given id, or null.

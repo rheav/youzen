@@ -67,6 +67,25 @@ never leave the browser.
 
 --------------------------------------------------------------------------------
 
+🆕 11/12/2026 - v1.5.0 Released:
+
+FIXED - The transcript keeps following the video:
+- Switching layouts (theater, fullscreen, back) or YouTube re-arranging the
+  right column no longer throws the transcript back to the top. If you had
+  scrolled away, it stays where you left it; if it was following, the line
+  being spoken is back in view at once.
+- Ads no longer drag the highlight to the start of the transcript: the line
+  waits where the video left off and moves on when the video resumes.
+- After you scroll the transcript yourself, the Scroll button in the dock
+  lights up so the way back to the current line is easy to see.
+
+NEW - Transcript text size:
+- A− / A+ in the panel's ⋯ menu, and a "Text size" slider in the Transcript
+  tab (80–160%, default 100%). Text, timestamps, translation and spacing
+  scale together, live.
+
+--------------------------------------------------------------------------------
+
 🆕 19/11/2026 - v1.4.1 Released:
 
 IMPROVED - Floating panel steps aside for the player's settings:
