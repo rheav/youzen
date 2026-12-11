@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* ─── youZen — Nord "Sala do Flow" (~/Code/libs/nord-theme README, v1.2.0) ───
- * The same look as the transcript panel and the website: a dark room lit by
+ * The same look as the website: a dark room lit by
  * soft sky/violet light, frosted-glass surfaces with 1px hairlines, sky only on
  * the main action, focus and selection. Dark is the room; light swaps the
  * variables to Nord's light tokens. Components read the semantic variables

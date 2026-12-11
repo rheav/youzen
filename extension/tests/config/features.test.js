@@ -5,7 +5,6 @@ import {
   findFeature,
   findMaster,
   featuresIn,
-  TRANSCRIPT_DEFAULTS,
 } from '@/config/features';
 
 describe('config/features — integrity', () => {
@@ -13,7 +12,7 @@ describe('config/features — integrity', () => {
     for (const e of FEATURES) {
       expect(typeof e.id).toBe('string');
       expect(e.id.length).toBeGreaterThan(0);
-      expect(['feeds', 'watch', 'transcript']).toContain(e.tab);
+      expect(['feeds', 'watch']).toContain(e.tab);
     }
   });
 
@@ -124,9 +123,9 @@ describe('config/features — groups', () => {
 });
 
 describe('config/features — expected feature set', () => {
-  it('has exactly 26 non-master feature entries', () => {
+  it('has exactly 25 non-master feature entries', () => {
     const count = FEATURES.filter((e) => !e.isMaster).length;
-    expect(count).toBe(26);
+    expect(count).toBe(25);
   });
 
   it('has exactly 5 master entries (spec §4.3)', () => {
@@ -153,26 +152,6 @@ describe('config/features — expected feature set', () => {
     expect(f.tab).toBe('watch');
   });
 
-  it('transcriptPanel is JS-kind, default ON, group null', () => {
-    const f = findFeature('transcriptPanel');
-    expect(f.kind).toBe('js');
-    expect(f.default).toBe(true);
-    expect(f.group).toBe(null);
-    expect(f.tab).toBe('transcript');
-    expect(f.attr).toBe('data-ytc-transcript');
-  });
-
-  it('TRANSCRIPT_DEFAULTS holds the one copy of the transcript setting defaults', () => {
-    expect(TRANSCRIPT_DEFAULTS).toEqual({
-      transcriptShowTime: true,
-      transcriptAutoScroll: true,
-      transcriptColorLeak: true,
-      transcriptFullscreenMode: 'split',
-      transcriptGlassDarkness: 44,
-      transcriptFontSize: 100,
-    });
-  });
-
   it('default-ON features match the spec §2.1 list', () => {
     const defaultOn = FEATURES.filter((e) => !e.isMaster && e.default === true)
       .map((f) => f.id)
@@ -193,7 +172,6 @@ describe('config/features — expected feature set', () => {
         'hideSubsShorts',
         'hideWatchActions',
         'redirectShorts',
-        'transcriptPanel',
       ].sort(),
     );
   });

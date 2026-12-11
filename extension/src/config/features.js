@@ -38,7 +38,7 @@
 /**
  * @typedef {Object} Feature
  * @property {string}      id          — unique id; also the storage key for its boolean flag
- * @property {'feeds'|'watch'|'transcript'} tab
+ * @property {'feeds'|'watch'} tab
  * @property {string|null} group       — group id (see GROUPS), or null for loose/standalone
  * @property {string}      label
  * @property {string}      [description]
@@ -373,23 +373,13 @@ export const FEATURES = [
     default: true,
     kind: 'js',
   },
-  {
-    id: 'transcriptPanel',
-    tab: 'transcript', // its own side panel tab (TranscriptTab), not a FeaturePanel group
-    group: null,
-    label: 'Transcript panel next to the video',
-    description: 'Button in the player; click a line to jump there',
-    attr: 'data-ytc-transcript',
-    default: true,
-    kind: 'js',
-  },
 ];
 
 /**
  * Groups define which Card contains which features on each tab.
  * Order here drives UI order.
  *
- * @type {Record<'feeds'|'watch'|'transcript', Array<{id: string|null, title: string|null, hasMaster: boolean, loose?: boolean}>>}
+ * @type {Record<'feeds'|'watch', Array<{id: string|null, title: string|null, hasMaster: boolean, loose?: boolean}>>}
  */
 export const GROUPS = {
   feeds: [
@@ -404,26 +394,7 @@ export const GROUPS = {
     // Loose row: standalone features with group: null render below the grouped Cards.
     { id: null, title: null, hasMaster: false, loose: true },
   ],
-  // The Transcript tab is hand-built (TranscriptTab.jsx); its one feature is loose.
-  transcript: [{ id: null, title: null, hasMaster: false, loose: true }],
 };
-
-/**
- * Defaults for the transcript panel's own settings (not feature flags).
- * Read by the in-page panel (content script) and the side panel's Transcript
- * tab, so a missing storage key means the same thing on both sides.
- */
-export const TRANSCRIPT_DEFAULTS = {
-  transcriptShowTime: true,
-  transcriptAutoScroll: true,
-  transcriptColorLeak: true,
-  transcriptFullscreenMode: 'split',
-  transcriptGlassDarkness: 44, // % opacity of the floating glass in fullscreen (dark theme)
-  transcriptFontSize: 100, // % of the panel's base transcript text size (13.5px)
-};
-
-/** Range of the transcript text size (% of 13.5px): the panel's A−/A+ and the side panel slider. */
-export const TRANSCRIPT_FONT_SIZE = { min: 80, max: 160, step: 10 };
 
 /**
  * Returns the Feature entry (non-master) for a given id, or null.

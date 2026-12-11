@@ -45,13 +45,6 @@ never leave the browser.
      Shorts open as normal video pages — full playback controls, no vertical
      scroll cage.
 
-  📝 Transcript Panel Next to the Video
-     A youZen button in the player opens the transcript beside the video
-     (theater, default and narrow layouts). The phrase being spoken lights up
-     yellow, click any line to jump there, search it, translate it into any
-     language YouTube offers, fix mistakes inline, copy it, or export TXT,
-     SRT or VTT. Free, nothing leaves YouTube.
-
   ⏸️ Per-Tab Pause & Global Kill-Switch
      Right-click the page to pause youZen on just that tab. Use the global
      toggle to turn everything off at once, without losing your settings.
@@ -64,6 +57,20 @@ never leave the browser.
      No telemetry, no accounts, no external requests. Permissions are the
      minimum needed: sidepanel, storage, context menus, and YouTube host
      access. That's it.
+
+--------------------------------------------------------------------------------
+
+🆕 11/12/2026 - v2.0.0 Released:
+
+CHANGED - youZen is only about a calmer YouTube now:
+- The transcript panel moved to its own extension, YT Scraper. youZen no
+  longer adds a button to the player, has no Transcript tab, and no longer
+  watches YouTube's caption requests. Every hide/redirect/blocklist feature
+  works as before; the side panel opens on Feeds.
+- Install YT Scraper to keep the transcript. Its settings and inline edits
+  start fresh there: each extension has its own storage.
+- With both installed, "Related videos sidebar" still keeps YT Scraper's
+  transcript column on screen and hides only the related list.
 
 --------------------------------------------------------------------------------
 

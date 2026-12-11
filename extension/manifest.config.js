@@ -4,8 +4,8 @@ export default defineManifest({
   manifest_version: 3,
   name: '__MSG_extension_name__',
   description: '__MSG_extension_description__',
-  version: '1.5.0',
-  version_name: '1.5.0',
+  version: '2.0.0',
+  version_name: '2.0.0',
   default_locale: 'en',
 
   permissions: ['sidePanel', 'storage', 'contextMenus', 'tabs'],
@@ -47,17 +47,11 @@ export default defineManifest({
       css: ['src/styles/youtube.css'],
       run_at: 'document_start',
     },
-    {
-      matches: ['*://www.youtube.com/*'],
-      js: ['src/content/page-hooks.js'],
-      run_at: 'document_start',
-      world: 'MAIN',
-    },
   ],
 
   web_accessible_resources: [
     {
-      resources: ['_locales/*', 'icons/*', 'fonts/*'],
+      resources: ['_locales/*', 'icons/*'],
       matches: ['*://www.youtube.com/*'],
     },
   ],
